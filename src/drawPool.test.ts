@@ -4,6 +4,14 @@ import { advanceDrawPool, createDrawPool, refillDrawPool } from "./drawPool";
 import { parseGameData } from "./data";
 
 describe("draw pool", () => {
+  it.each([0, -1, 1.5])("rejects invalid slot count %s", (slotCount) => {
+    const items = parseGameData(englishContent).objects;
+
+    expect(() => createDrawPool(items, slotCount)).toThrow(
+      "Draw pool slot count must be a positive integer.",
+    );
+  });
+
   it("starts with one slot per letter and draws every card once", () => {
     const items = parseGameData(englishContent).objects;
     let pool = createDrawPool(items);

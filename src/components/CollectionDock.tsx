@@ -121,7 +121,7 @@ export function CollectionDock({
       closeCollection();
       return;
     }
-    setActiveKind((current) => (current === kind ? undefined : kind));
+    setActiveKind(kind);
     setSelectedCharacter(undefined);
   };
 

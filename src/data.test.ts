@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assetPath } from "./assetPath";
+import { assetPath, illustrationAudioPath } from "./assetPath";
 import englishContent from "./data/english.json";
 import { buildDisplay, parseGameData } from "./data";
 
@@ -40,6 +40,9 @@ describe("Tap & Explore content", () => {
       expect(() => assetPath(item.image)).not.toThrow();
       expect(() => assetPath(item.letter_audio)).not.toThrow();
       expect(() => assetPath(item.word_audio)).not.toThrow();
+      expect(() =>
+        assetPath(illustrationAudioPath(item.word_audio)),
+      ).not.toThrow();
     }
   });
 

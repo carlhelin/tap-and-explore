@@ -12,13 +12,15 @@ export function createDrawPool(
   slotCount = 26,
 ): DrawPool {
   if (items.length === 0) throw new Error("Cannot create an empty draw pool.");
+  if (!Number.isInteger(slotCount) || slotCount < 1) {
+    throw new Error("Draw pool slot count must be a positive integer.");
+  }
 
-  const queue = items;
   const characters = new Set<string>();
   const slots: TapItem[] = [];
   const remaining: TapItem[] = [];
 
-  for (const item of queue) {
+  for (const item of items) {
     const character = item.character.toUpperCase();
     if (slots.length < slotCount && !characters.has(character)) {
       characters.add(character);

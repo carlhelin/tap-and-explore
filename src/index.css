@@ -55,7 +55,7 @@ button {
 }
 
 .card-ring.is-settled.is-spinning {
-  transition: transform 4000ms cubic-bezier(0.12, 0.68, 0.2, 1);
+  transition: transform var(--spin-duration) cubic-bezier(0.12, 0.68, 0.2, 1);
 }
 
 .ring-slot {
@@ -128,16 +128,16 @@ button {
 }
 
 .ring-slot.is-resetting .flip-card-inner {
-  animation: card-reset 1800ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  animation: card-reset var(--reset-duration) cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
 .card-ring.is-replacing-leaving .flip-card-inner {
-  animation: cards-leave 900ms cubic-bezier(0.45, 0, 0.9, 0.45) forwards;
+  animation: cards-leave var(--leave-duration) cubic-bezier(0.45, 0, 0.9, 0.45) forwards;
   animation-delay: calc(var(--slot-index) * 18ms);
 }
 
 .card-ring.is-replacing-entering .flip-card-inner {
-  animation: cards-enter 1000ms cubic-bezier(0.16, 0.9, 0.25, 1) both;
+  animation: cards-enter var(--enter-duration) cubic-bezier(0.16, 0.9, 0.25, 1) both;
   animation-delay: calc(var(--slot-index) * 18ms);
 }
 

@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -9,6 +10,10 @@ import { basename, extname, resolve } from "node:path";
 const root = resolve(import.meta.dirname, "..");
 const letterDirectory = resolve(root, "src/media/audio/letters");
 const wordDirectory = resolve(root, "src/media/audio/words");
+const illustrationAudioDirectory = resolve(
+  root,
+  "src/media/audio/illustrations",
+);
 const imageDirectory = resolve(root, "src/media/images/words");
 const emojiMapPath = resolve(import.meta.dirname, "word-emojis.json");
 const contentPath = resolve(root, "src/data/english.json");
@@ -76,6 +81,16 @@ const staleMappings = Object.keys(emojiMap).filter(
 if (staleMappings.length > 0) {
   throw new Error(
     `Remove emoji mappings without audio files: ${staleMappings.join(", ")}.`,
+  );
+}
+
+const missingIllustrationAudio = audioWords.filter(
+  (word) =>
+    !existsSync(resolve(illustrationAudioDirectory, `${word}.mp3`)),
+);
+if (missingIllustrationAudio.length > 0) {
+  throw new Error(
+    `Add illustration audio for: ${missingIllustrationAudio.join(", ")}.`,
   );
 }
 

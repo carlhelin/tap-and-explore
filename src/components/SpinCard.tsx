@@ -1,8 +1,5 @@
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { assetPath } from "../assetPath";
-import { trapDialogFocus } from "../dialog";
 import type { DrawPool } from "../drawPool";
 import {
   advanceDrawPool,
@@ -10,6 +7,9 @@ import {
   refillDrawPool,
 } from "../drawPool";
 import type { TapItem } from "../types";
+import { CarouselControls } from "./CarouselControls";
+import { DetailCard } from "./DetailCard";
+import { CAROUSEL_MOTION } from "./carouselMotion";
 
 const MAX_SLOT_COUNT = 26;
 
@@ -24,87 +24,6 @@ interface SpinCardProps {
   onPlayWord: (item: TapItem) => void;
   onPlayIllustration: (item: TapItem) => void;
   onClose: () => void;
-}
-
-function DetailCard({
-  item,
-  onClose,
-  onPlayWord,
-  onPlayIllustration,
-  getFallbackFocus,
-}: {
-  item: TapItem;
-  onClose: () => void;
-  onPlayWord: (item: TapItem) => void;
-  onPlayIllustration: (item: TapItem) => void;
-  getFallbackFocus: () => HTMLElement | null;
-}) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const previousFocus = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    previousFocus.current =
-      document.activeElement instanceof HTMLElement &&
-      document.activeElement !== document.body
-        ? document.activeElement
-        : null;
-    closeRef.current?.focus();
-    return () => {
-      const target = previousFocus.current?.isConnected
-        ? previousFocus.current
-        : getFallbackFocus();
-      queueMicrotask(() => target?.focus());
-    };
-  }, [getFallbackFocus]);
-
-  return createPortal(
-    <div className="detail-card-backdrop" onClick={onClose}>
-      <div
-        ref={dialogRef}
-        className="detail-card"
-        aria-label={`${item.character} card, revealed`}
-        aria-modal="true"
-        role="dialog"
-        tabIndex={-1}
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            onClose();
-            return;
-          }
-          if (dialogRef.current) trapDialogFocus(event, dialogRef.current);
-        }}
-      >
-        <button
-          ref={closeRef}
-          type="button"
-          className="detail-card-close"
-          aria-label="Close card"
-          onClick={onClose}
-        >
-          ×
-        </button>
-        <button
-          type="button"
-          aria-label={`Illustration of ${item.word.toLowerCase()}`}
-          className="detail-illustration"
-          style={{ backgroundImage: `url("${assetPath(item.image)}")` }}
-          onClick={() => onPlayIllustration(item)}
-        />
-        <button
-          type="button"
-          className="detail-word"
-          aria-label={`Play word ${item.word}`}
-          onClick={() => onPlayWord(item)}
-        >
-          <strong>{item.word}</strong>
-        </button>
-      </div>
-    </div>,
-    document.body,
-  );
 }
 
 function ringSlotClassName(
@@ -176,7 +95,10 @@ export function SpinCard({
   const isOpen = phase === "open";
   useEffect(() => {
     if (!isResetting || isOpen) return;
-    const timeout = window.setTimeout(() => setIsResetting(false), 1250);
+    const timeout = window.setTimeout(
+      () => setIsResetting(false),
+      CAROUSEL_MOTION.reset,
+    );
     return () => window.clearTimeout(timeout);
   }, [isOpen, isResetting]);
   useEffect(() => {
@@ -192,7 +114,9 @@ export function SpinCard({
       } else {
         setReplacementPhase(undefined);
       }
-    }, replacementPhase === "leaving" ? 1_400 : 1_500);
+    }, replacementPhase === "leaving"
+      ? CAROUSEL_MOTION.leaveTotal
+      : CAROUSEL_MOTION.enterTotal);
     return () => window.clearTimeout(timeout);
   }, [replacementPhase]);
   useEffect(() => {
@@ -228,7 +152,7 @@ export function SpinCard({
   };
 
   const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (isOpen || replacementPhase) return;
+    if (isOpen || isSpinning || isResetting || replacementPhase) return;
     dragged.current = false;
     pointerCaptured.current = false;
     dragStart.current = { x: event.clientX, rotation: settledRotation };
@@ -240,21 +164,20 @@ export function SpinCard({
   const canSpin =
     !isOpen &&
     !isSpinning &&
+    !isResetting &&
     !replacementPhase &&
     !collectionComplete &&
     availableSlots.length > 0;
   const canShowFreshCards =
     !isOpen &&
+    !isSpinning &&
     !isResetting &&
     !replacementPhase &&
     drawPool.remaining.length > 0;
 
   const spin = () => {
     if (!canSpin) return;
-    const randomValue = Math.min(
-      0.999999999999,
-      Math.max(0, random()),
-    );
+    const randomValue = Math.min(1 - Number.EPSILON, Math.max(0, random()));
     const targetIndex =
       availableSlots[Math.floor(randomValue * availableSlots.length)];
     const currentIndex = ((ringIndex % slotCount) + slotCount) % slotCount;
@@ -269,7 +192,15 @@ export function SpinCard({
   };
 
   return (
-    <section className="spin-stage relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-[2rem] border-2 border-white/70 bg-gradient-to-br from-sky-100/90 via-white/80 to-violet-200/80 p-4 text-center shadow-2xl shadow-violet-950/15">
+    <section
+      className="spin-stage relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-[2rem] border-2 border-white/70 bg-gradient-to-br from-sky-100/90 via-white/80 to-violet-200/80 p-4 text-center shadow-2xl shadow-violet-950/15"
+      style={{
+        "--spin-duration": `${CAROUSEL_MOTION.spin}ms`,
+        "--leave-duration": `${CAROUSEL_MOTION.leave}ms`,
+        "--enter-duration": `${CAROUSEL_MOTION.enter}ms`,
+        "--reset-duration": `${CAROUSEL_MOTION.reset}ms`,
+      } as CSSProperties}
+    >
       <div
         ref={carouselRef}
         className="card-scene"
@@ -371,39 +302,12 @@ export function SpinCard({
 
       <span className="swipe-hint" aria-hidden="true">↔</span>
 
-      <div className="carousel-controls" aria-label="Carousel controls">
-        <button
-          type="button"
-          className="carousel-control carousel-spin"
-          aria-label="Spin carousel"
-          onClick={spin}
-          disabled={!canSpin}
-        >
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <circle cx="32" cy="32" r="18" />
-            <circle cx="32" cy="32" r="4" />
-            <path d="M32 14v18M50 32H32M32 50V32M14 32h18" />
-            <path d="M46 8a27 27 0 0 1 11 27" />
-            <path d="m51 13-5-6-6 5" />
-            <path d="M18 56A27 27 0 0 1 7 29" />
-            <path d="m13 51 5 6 6-5" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className="carousel-control carousel-fresh"
-          aria-label="Fresh cards"
-          onClick={showFreshCards}
-          disabled={!canShowFreshCards}
-        >
-          <svg viewBox="0 0 64 64" aria-hidden="true">
-            <rect x="9" y="14" width="25" height="34" rx="5" />
-            <rect x="21" y="9" width="25" height="34" rx="5" />
-            <path d="M38 47c7 0 13-4 15-10" />
-            <path d="m47 35 7 1-1 7" />
-          </svg>
-        </button>
-      </div>
+      <CarouselControls
+        canSpin={canSpin}
+        canShowFreshCards={canShowFreshCards}
+        onSpin={spin}
+        onShowFreshCards={showFreshCards}
+      />
 
       <span className="sound-pulse mt-3 h-5 text-xl text-violet-700" aria-live="polite">
         {isPlaying ? "♪  ♫  ♪" : ""}
