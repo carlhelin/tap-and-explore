@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import englishContent from "./data/english.json";
-import { createDrawPool, refillDrawPool } from "./drawPool";
+import { advanceDrawPool, createDrawPool, refillDrawPool } from "./drawPool";
 import { parseGameData } from "./data";
 
 describe("draw pool", () => {
@@ -71,5 +71,26 @@ describe("draw pool", () => {
     expect(pool.exhaustedSlots).toEqual([]);
     expect(pool.slots).toHaveLength(26);
     expect(pool.remaining).toHaveLength(26);
+  });
+
+  it("advances to fresh cards and keeps skipped cards for later", () => {
+    const items = parseGameData(englishContent).objects;
+    const initial = createDrawPool(items);
+    const opened = initial.slots[0];
+    const used = refillDrawPool(initial, 0).pool;
+
+    const advanced = advanceDrawPool(used);
+
+    expect(advanced.slots).toEqual(initial.remaining.slice(0, 26));
+    expect(advanced.remaining.slice(-25)).toEqual(initial.slots.slice(1));
+    expect(advanced.remaining).not.toContain(opened);
+    expect(advanced.exhaustedSlots).toEqual([]);
+  });
+
+  it("does not advance when no fresh batch remains", () => {
+    const items = parseGameData(englishContent).objects.slice(0, 3);
+    const pool = createDrawPool(items);
+
+    expect(advanceDrawPool(pool)).toBe(pool);
   });
 });

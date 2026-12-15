@@ -4,13 +4,18 @@ import { createPortal } from "react-dom";
 import { assetPath } from "../assetPath";
 import { trapDialogFocus } from "../dialog";
 import type { DrawPool } from "../drawPool";
-import { createDrawPool, refillDrawPool } from "../drawPool";
+import {
+  advanceDrawPool,
+  createDrawPool,
+  refillDrawPool,
+} from "../drawPool";
 import type { TapItem } from "../types";
 
 const MAX_SLOT_COUNT = 26;
 
 interface SpinCardProps {
   items: TapItem[];
+  random: () => number;
   item: TapItem | undefined;
   phase: "idle" | "open";
   collectionComplete: boolean;
@@ -125,6 +130,7 @@ function ringSlotClassName(
 
 export function SpinCard({
   items,
+  random,
   item,
   phase,
   collectionComplete,
@@ -139,7 +145,11 @@ export function SpinCard({
     createDrawPool(items, MAX_SLOT_COUNT),
   );
   const [dragRotation, setDragRotation] = useState<number>();
+  const [isSpinning, setIsSpinning] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [replacementPhase, setReplacementPhase] = useState<
+    "leaving" | "entering"
+  >();
   const dragStart = useRef({ x: 0, rotation: 0 });
   const dragged = useRef(false);
   const pointerCaptured = useRef(false);
@@ -166,12 +176,25 @@ export function SpinCard({
   const isOpen = phase === "open";
   useEffect(() => {
     if (!isResetting || isOpen) return;
-    const timeout = window.setTimeout(() => setIsResetting(false), 700);
+    const timeout = window.setTimeout(() => setIsResetting(false), 1250);
     return () => window.clearTimeout(timeout);
   }, [isOpen, isResetting]);
   useEffect(() => {
     if (phase === "idle") openedFromRing.current = false;
   }, [phase]);
+  useEffect(() => {
+    if (!replacementPhase) return;
+    const timeout = window.setTimeout(() => {
+      if (replacementPhase === "leaving") {
+        setDrawPool((current) => advanceDrawPool(current));
+        setRingIndex(0);
+        setReplacementPhase("entering");
+      } else {
+        setReplacementPhase(undefined);
+      }
+    }, replacementPhase === "leaving" ? 1_400 : 1_500);
+    return () => window.clearTimeout(timeout);
+  }, [replacementPhase]);
   useEffect(() => {
     if (phase !== "idle" || !pendingReset.current || collectionComplete) return;
     setDrawPool(pendingReset.current);
@@ -205,10 +228,44 @@ export function SpinCard({
   };
 
   const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (isOpen || replacementPhase) return;
     dragged.current = false;
     pointerCaptured.current = false;
     dragStart.current = { x: event.clientX, rotation: settledRotation };
     setDragRotation(settledRotation);
+  };
+  const availableSlots = drawPool.slots
+    .map((_, index) => index)
+    .filter((index) => !drawPool.exhaustedSlots.includes(index));
+  const canSpin =
+    !isOpen &&
+    !isSpinning &&
+    !replacementPhase &&
+    !collectionComplete &&
+    availableSlots.length > 0;
+  const canShowFreshCards =
+    !isOpen &&
+    !isResetting &&
+    !replacementPhase &&
+    drawPool.remaining.length > 0;
+
+  const spin = () => {
+    if (!canSpin) return;
+    const randomValue = Math.min(
+      0.999999999999,
+      Math.max(0, random()),
+    );
+    const targetIndex =
+      availableSlots[Math.floor(randomValue * availableSlots.length)];
+    const currentIndex = ((ringIndex % slotCount) + slotCount) % slotCount;
+    const forwardSlots = (targetIndex - currentIndex + slotCount) % slotCount;
+    setIsSpinning(true);
+    setRingIndex(ringIndex + slotCount * 2 + forwardSlots);
+  };
+
+  const showFreshCards = () => {
+    if (!canShowFreshCards) return;
+    setReplacementPhase("leaving");
   };
 
   return (
@@ -225,10 +282,15 @@ export function SpinCard({
         onPointerCancel={finishDrag}
       >
         <div
-          className={`card-ring ${dragRotation === undefined ? "is-settled" : ""}`}
+          className={`card-ring ${dragRotation === undefined ? "is-settled" : ""} ${isSpinning ? "is-spinning" : ""} ${
+            replacementPhase ? `is-replacing-${replacementPhase}` : ""
+          }`}
           style={{
             "--ring-rotation": `${rotation}deg`,
           } as CSSProperties}
+          onTransitionEnd={(event) => {
+            if (event.propertyName === "transform") setIsSpinning(false);
+          }}
         >
           {drawPool.slots.map((playable, index) => {
             const isFront = index === selectedIndex;
@@ -246,6 +308,7 @@ export function SpinCard({
                 disabled={
                   !isFront ||
                   isOpen ||
+                  replacementPhase !== undefined ||
                   isExhausted
                 }
                 onClick={() => {
@@ -274,6 +337,7 @@ export function SpinCard({
                 )}
                 style={{
                   "--slot-angle": `${index * theta}deg`,
+                  "--slot-index": index,
                 } as CSSProperties}
                 aria-label={
                   !isFront
@@ -285,7 +349,11 @@ export function SpinCard({
                         : "Open mystery card"
                 }
                 aria-hidden={!isFront || isOpen}
-                tabIndex={isFront && !isOpen && !isExhausted ? 0 : -1}
+                tabIndex={
+                  isFront && !isOpen && !replacementPhase && !isExhausted
+                    ? 0
+                    : -1
+                }
               >
                 <span className="flip-card-inner">
                   <span className="flip-card-face card-back">
@@ -301,11 +369,45 @@ export function SpinCard({
         </div>
       </div>
 
+      <span className="swipe-hint" aria-hidden="true">↔</span>
+
+      <div className="carousel-controls" aria-label="Carousel controls">
+        <button
+          type="button"
+          className="carousel-control carousel-spin"
+          aria-label="Spin carousel"
+          onClick={spin}
+          disabled={!canSpin}
+        >
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="18" />
+            <circle cx="32" cy="32" r="4" />
+            <path d="M32 14v18M50 32H32M32 50V32M14 32h18" />
+            <path d="M46 8a27 27 0 0 1 11 27" />
+            <path d="m51 13-5-6-6 5" />
+            <path d="M18 56A27 27 0 0 1 7 29" />
+            <path d="m13 51 5 6 6-5" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className="carousel-control carousel-fresh"
+          aria-label="Fresh cards"
+          onClick={showFreshCards}
+          disabled={!canShowFreshCards}
+        >
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <rect x="9" y="14" width="25" height="34" rx="5" />
+            <rect x="21" y="9" width="25" height="34" rx="5" />
+            <path d="M38 47c7 0 13-4 15-10" />
+            <path d="m47 35 7 1-1 7" />
+          </svg>
+        </button>
+      </div>
+
       <span className="sound-pulse mt-3 h-5 text-xl text-violet-700" aria-live="polite">
         {isPlaying ? "♪  ♫  ♪" : ""}
       </span>
-
-      <span aria-hidden="true" className="swipe-hint">↔</span>
 
       {isOpen && item && (
         <DetailCard

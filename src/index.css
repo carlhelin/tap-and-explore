@@ -28,6 +28,7 @@ button {
   touch-action: pan-y;
   cursor: grab;
   transform: translateY(0.5rem);
+  margin-bottom: clamp(3.75rem, 10vw, 5rem);
 }
 
 .spin-stage {
@@ -51,6 +52,10 @@ button {
 
 .card-ring.is-settled {
   transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.card-ring.is-settled.is-spinning {
+  transition: transform 4000ms cubic-bezier(0.12, 0.68, 0.2, 1);
 }
 
 .ring-slot {
@@ -123,7 +128,17 @@ button {
 }
 
 .ring-slot.is-resetting .flip-card-inner {
-  animation: card-reset 650ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  animation: card-reset 1800ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.card-ring.is-replacing-leaving .flip-card-inner {
+  animation: cards-leave 900ms cubic-bezier(0.45, 0, 0.9, 0.45) forwards;
+  animation-delay: calc(var(--slot-index) * 18ms);
+}
+
+.card-ring.is-replacing-entering .flip-card-inner {
+  animation: cards-enter 1000ms cubic-bezier(0.16, 0.9, 0.25, 1) both;
+  animation-delay: calc(var(--slot-index) * 18ms);
 }
 
 .ring-slot.is-exhausted .card-back {
@@ -638,6 +653,66 @@ button {
   animation: sound-bounce 700ms ease-in-out infinite alternate;
 }
 
+.carousel-controls {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  width: min(14rem, calc(100vw - 3rem));
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.carousel-control {
+  display: grid;
+  min-height: 5rem;
+  padding: 0.8rem;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 1.25rem;
+  color: white;
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgb(76 29 149 / 0.35);
+}
+
+.carousel-control svg {
+  width: 2.75rem;
+  height: 2.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+
+.carousel-control:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgb(76 29 149 / 0.35);
+}
+
+.carousel-control:focus-visible {
+  outline: 3px solid #38bdf8;
+  outline-offset: 3px;
+}
+
+.carousel-control:disabled {
+  color: #64748b;
+  background: #cbd5e1;
+  cursor: default;
+  box-shadow: 0 4px 0 #94a3b8;
+}
+
+.carousel-spin {
+  background: linear-gradient(145deg, #8b5cf6, #6d28d9);
+}
+
+.carousel-fresh {
+  color: #7c2d12;
+  background: linear-gradient(145deg, #fdba74, #fb923c);
+}
+
 @keyframes sound-bounce {
   to {
     transform: translateY(-0.2rem);
@@ -658,11 +733,41 @@ button {
   }
 }
 
+@keyframes cards-leave {
+  0% {
+    opacity: 1;
+    transform: translateX(0) rotateZ(0);
+  }
+  20% {
+    transform: translateX(1rem) rotateZ(4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-70vw) translateY(2rem) rotateZ(-18deg);
+  }
+}
+
+@keyframes cards-enter {
+  0% {
+    opacity: 0;
+    transform: translateX(70vw) translateY(-2rem) rotateZ(18deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-0.5rem) rotateZ(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotateZ(0);
+  }
+}
+
 .swipe-hint {
-  margin-top: 0.25rem;
+  margin: -0.25rem 0 0.75rem;
   color: #6d28d9;
   font-size: 2rem;
   font-weight: 900;
+  line-height: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

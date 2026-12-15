@@ -70,3 +70,19 @@ export function refillDrawPool(
     completedCycle: true,
   };
 }
+
+export function advanceDrawPool(pool: DrawPool): DrawPool {
+  if (pool.remaining.length === 0) return pool;
+
+  const slotCount = pool.slots.length;
+  const unseenSlots = pool.slots.filter(
+    (_, index) => !pool.exhaustedSlots.includes(index),
+  );
+
+  return {
+    ...pool,
+    slots: pool.remaining.slice(0, slotCount),
+    remaining: [...pool.remaining.slice(slotCount), ...unseenSlots],
+    exhaustedSlots: [],
+  };
+}

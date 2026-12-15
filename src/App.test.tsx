@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { assetPath } from "./assetPath";
@@ -89,6 +89,43 @@ describe("Tap & Explore", () => {
     fireEvent.click(card);
 
     expect(screen.getByText("BALL", { selector: "strong" })).toBeInTheDocument();
+  });
+
+  it("spins to an unopened card", () => {
+    render(
+      <App
+        data={orderedContent()}
+        random={() => 0.95}
+        audioPlayer={pendingPlayer()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Spin carousel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open mystery card" }));
+
+    expect(screen.getByText("YACHT", { selector: "strong" })).toBeInTheDocument();
+  });
+
+  it("switches to the next batch without losing skipped cards", async () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <App
+          data={orderedContent()}
+          random={() => 0}
+          audioPlayer={pendingPlayer()}
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Fresh cards" }));
+      await act(() => vi.advanceTimersByTimeAsync(1_400));
+      await act(() => vi.advanceTimersByTimeAsync(1_500));
+      fireEvent.click(screen.getByRole("button", { name: "Open mystery card" }));
+
+      expect(screen.getByText("ANT", { selector: "strong" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("settles a carousel drag when the pointer interaction is canceled", () => {

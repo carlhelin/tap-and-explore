@@ -49,6 +49,7 @@ export default function App({
     <TapAndExplore
       language={prepared.language}
       objects={prepared.objects}
+      random={random}
       audioPlayer={audioPlayer}
     />
   );
@@ -57,12 +58,14 @@ export default function App({
 interface TapAndExploreProps {
   language: string;
   objects: TapItem[];
+  random: () => number;
   audioPlayer: AudioSequencePlayer;
 }
 
 function TapAndExplore({
   language,
   objects,
+  random,
   audioPlayer,
 }: TapAndExploreProps) {
   const game = useTapAndExplore({
@@ -83,6 +86,7 @@ function TapAndExplore({
 
       <SpinCard
         items={objects}
+        random={random}
         item={game.selected}
         phase={game.phase}
         collectionComplete={game.collected.size === objects.length}
