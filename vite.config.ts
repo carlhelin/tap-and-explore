@@ -1,6 +1,12 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
@@ -27,6 +33,24 @@ export default defineConfig({
           throw new Error("Could not create a file-compatible entry point.");
         }
         writeFileSync(htmlPath, standalone);
+      },
+      closeBundle() {
+        const outputDirectory = resolve(process.cwd(), "dist");
+        const languageDirectory = resolve(outputDirectory, "lang/english");
+        mkdirSync(languageDirectory, { recursive: true });
+        copyFileSync(
+          resolve(process.cwd(), "src/data/english.json"),
+          resolve(languageDirectory, "english.json"),
+        );
+        cpSync(
+          resolve(process.cwd(), "src/media"),
+          resolve(languageDirectory, "media"),
+          { recursive: true },
+        );
+        copyFileSync(
+          resolve(process.cwd(), "content/licenses.json"),
+          resolve(outputDirectory, "licenses.json"),
+        );
       },
     },
   ],

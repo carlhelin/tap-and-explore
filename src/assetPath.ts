@@ -1,16 +1,14 @@
-const embeddedAssets = import.meta.glob("./media/**/*", {
-  eager: true,
-  query: "?inline",
-  import: "default",
-}) as Record<string, string>;
-
 export function assetPath(path: string): string {
   const normalized = path.replace(/^\.\//, "");
-  const embedded = embeddedAssets[`./${normalized}`];
-  if (!embedded) {
-    throw new Error(`Embedded game asset "${path}" is missing.`);
+  if (!normalized.startsWith("media/")) {
+    throw new Error(`Game asset "${path}" is outside the media directory.`);
   }
-  return embedded;
+
+  if (import.meta.env.DEV) return `./src/${normalized}`;
+
+  const language =
+    new URLSearchParams(window.location.search).get("cr_lang") || "english";
+  return `./lang/${encodeURIComponent(language)}/${normalized}`;
 }
 
 export function illustrationAudioPath(wordAudio: string): string {

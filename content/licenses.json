@@ -1,0 +1,24 @@
+{
+  "assets": [
+    {
+      "path": "src/media/audio",
+      "creator": "Unknown",
+      "license": "NOASSERTION",
+      "source": "Repository asset",
+      "notes": "Redistribution rights and original provenance require confirmation."
+    },
+    {
+      "path": "src/media/images/words",
+      "creator": "Unknown",
+      "license": "NOASSERTION",
+      "source": "System emoji glyphs and repository SVG assets",
+      "notes": "Redistribution rights for custom SVG assets require confirmation."
+    },
+    {
+      "path": "upload/tap-and-explore-icon-512.png",
+      "creator": "Tap & Explore",
+      "license": "Project-owned",
+      "source": "Created for this application"
+    }
+  ]
+}

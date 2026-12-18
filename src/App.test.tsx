@@ -41,7 +41,9 @@ describe("Tap & Explore", () => {
     const illustration = screen.getByRole("button", {
       name: "Illustration of airplane",
     });
-    expect(illustration.style.backgroundImage).toMatch(/^url\(["']data:image\/svg\+xml[,;]/);
+    expect(illustration.style.backgroundImage).toContain(
+      "/src/media/images/words/airplane.svg",
+    );
     expect(screen.getByLabelText("Open letter collection")).toBeInTheDocument();
     expect(screen.getByLabelText("Open figure collection")).toBeInTheDocument();
     expect(audioPlayer).toHaveBeenCalledWith(
@@ -302,9 +304,10 @@ describe("Tap & Explore", () => {
     const airplane = within(collection).getByLabelText(
       "AIRPLANE, not collected",
     );
-    expect(airplane.querySelector(".collected-illustration")).toHaveStyle({
-      backgroundImage: expect.stringMatching(/^url\(["']data:image\/svg\+xml/),
-    });
+    expect(
+      (airplane.querySelector(".collected-illustration") as HTMLElement).style
+        .backgroundImage,
+    ).toContain("/src/media/images/words/airplane.svg");
     expect(within(collection).getByText("0/78 figures found")).toBeInTheDocument();
   });
 
