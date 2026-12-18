@@ -19,6 +19,7 @@ export function useTapAndExplore({
 }: UseTapAndExploreOptions) {
   const [phase, setPhase] = useState<DeckPhase>("idle");
   const [selected, setSelected] = useState<TapItem>();
+  const [canCollectSelected, setCanCollectSelected] = useState(false);
   const [collected, setCollected] = useState<Set<string>>(() => new Set());
   const [isPlaying, setIsPlaying] = useState(false);
   const playback = useRef<AbortController | undefined>(undefined);
@@ -65,14 +66,13 @@ export function useTapAndExplore({
   };
 
   const flip = (item: TapItem) => {
-    setCollected((ids) =>
-      ids.has(item.object_id) ? ids : new Set(ids).add(item.object_id),
-    );
+    setCanCollectSelected(true);
     reveal(item);
   };
 
   const reopen = (item: TapItem) => {
     if (!collected.has(item.object_id)) return;
+    setCanCollectSelected(false);
     setSelected(item);
     setPhase("open");
     playPaths([item.word_audio]);
@@ -82,14 +82,20 @@ export function useTapAndExplore({
     playback.current?.abort();
     setIsPlaying(false);
     setPhase("idle");
+    setCanCollectSelected(false);
   };
 
   return {
     phase,
     selected,
     collected,
+    canCollectSelected,
     isPlaying,
     flip,
+    collect: (item: TapItem) =>
+      setCollected((ids) =>
+        ids.has(item.object_id) ? ids : new Set(ids).add(item.object_id),
+      ),
     reopen,
     playLetter: (item: TapItem) => playPaths([item.letter_audio]),
     playWord: (item: TapItem) => playPaths([item.word_audio]),

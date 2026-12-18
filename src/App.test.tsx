@@ -14,22 +14,45 @@ function orderedContent() {
   return content;
 }
 
+async function dropOntoCorrectIllustration() {
+  const dialog = screen.getByRole("dialog", { name: / card, revealed/ });
+  const card = dialog.querySelector<HTMLElement>(".detail-card")!;
+  const target = screen.getAllByRole("button", {
+    name: /Illustration \d+: AIRPLANE/,
+  })[0];
+  Object.defineProperty(document, "elementsFromPoint", {
+    configurable: true,
+    value: vi.fn(() => [target]),
+  });
+  fireEvent.pointerDown(card, { pointerId: 1, clientX: 40, clientY: 40 });
+  fireEvent.pointerMove(card, { pointerId: 1, clientX: 40, clientY: 160 });
+  fireEvent.pointerUp(card, { pointerId: 1, clientX: 0, clientY: 0 });
+  await screen.findByLabelText(/, matched card$/);
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("dialog", { name: / card, revealed/ }),
+    ).not.toBeInTheDocument(),
+  );
+  Reflect.deleteProperty(document, "elementsFromPoint");
+}
+
 describe("Tap & Explore", () => {
-  it("keeps a completed pack gray when every figure is collected", () => {
+  it("keeps a completed pack gray when every figure is collected", async () => {
     const content = orderedContent();
     content.objects = content.objects.slice(0, 1);
     content.display.array = content.display.array.slice(0, 1);
     render(<App data={content} random={() => 1} audioPlayer={pendingPlayer()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Open mystery card" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close card" }));
+    await dropOntoCorrectIllustration();
 
     const card = screen.getByRole("button", { name: "A card, complete" });
     expect(card).toBeDisabled();
     expect(card).toHaveClass("is-exhausted");
   });
 
-  it("opens the centered letter and collects it", () => {
+  it("opens the centered letter and collects it", async () => {
     const audioPlayer = pendingPlayer();
     render(<App data={orderedContent()} random={() => 1} audioPlayer={audioPlayer} />);
 
@@ -38,12 +61,19 @@ describe("Tap & Explore", () => {
     expect(
       screen.getByText("AIRPLANE", { selector: "strong" }),
     ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Collection chest")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Illustration choices").children).toHaveLength(3);
+    expect(
+      screen.getByRole("dialog", { name: "A card, revealed" }),
+    ).toBeInTheDocument();
+    expect(document.querySelector(".collection-plus-one")).not.toBeInTheDocument();
     const illustration = screen.getByRole("button", {
-      name: "Illustration of airplane",
+      name: /Illustration \d+: AIRPLANE/,
     });
-    expect(illustration.style.backgroundImage).toContain(
-      "/src/media/images/words/airplane.svg",
-    );
+    expect(
+      illustration.querySelector<HTMLElement>(".detail-choice-art")?.style
+        .backgroundImage,
+    ).toContain("/src/media/images/words/airplane.svg");
     expect(screen.getByLabelText("Open letter collection")).toBeInTheDocument();
     expect(screen.getByLabelText("Open figure collection")).toBeInTheDocument();
     expect(audioPlayer).toHaveBeenCalledWith(
@@ -59,7 +89,7 @@ describe("Tap & Explore", () => {
       expect.any(AbortSignal),
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Illustration of airplane" }),
+      screen.getByRole("button", { name: /Illustration \d+: AIRPLANE/ }),
     );
     expect(audioPlayer).toHaveBeenLastCalledWith(
       [assetPath("./media/audio/illustrations/airplane.mp3")],
@@ -67,14 +97,44 @@ describe("Tap & Explore", () => {
       3_000,
     );
 
-    fireEvent.click(
-      screen.getByRole("dialog", { name: "A card, revealed" }).parentElement!,
+    await dropOntoCorrectIllustration();
+    await waitFor(() =>
+      expect(document.querySelectorAll(".collection-plus-one")).toHaveLength(2),
     );
     expect(
       screen.queryByText("AIRPLANE", { selector: "strong" }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "A card, complete" }))
       .toHaveClass("is-exhausted");
+  });
+
+  it("collects when dragging the matching bottom piece onto the top word piece", async () => {
+    render(
+      <App
+        data={orderedContent()}
+        random={() => 1}
+        audioPlayer={pendingPlayer()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Open mystery card" }));
+    const dialog = screen.getByRole("dialog", { name: / card, revealed/ });
+    const wordPiece = dialog.querySelector<HTMLElement>(".detail-card")!;
+    const choice = screen.getByRole("button", {
+      name: /Illustration \d+: AIRPLANE/,
+    });
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: vi.fn(() => [wordPiece]),
+    });
+    try {
+      fireEvent.pointerDown(choice, { pointerId: 2, clientX: 40, clientY: 160 });
+      fireEvent.pointerMove(choice, { pointerId: 2, clientX: 40, clientY: 40 });
+      fireEvent.pointerUp(choice, { pointerId: 2, clientX: 40, clientY: 40 });
+      await screen.findByLabelText("AIRPLANE, matched card");
+    } finally {
+      Reflect.deleteProperty(document, "elementsFromPoint");
+    }
   });
 
   it("slides the carousel and opens the chosen letter", () => {
@@ -173,25 +233,25 @@ describe("Tap & Explore", () => {
     fireEvent.click(mysteryCard);
     const dialog = screen.getByRole("dialog", { name: "A card, revealed" });
     expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(screen.getByRole("button", { name: "Close card" })).toHaveFocus();
-    fireEvent.keyDown(screen.getByRole("button", { name: "Close card" }), {
+    expect(dialog).toHaveFocus();
+    fireEvent.keyDown(dialog, {
       key: "Escape",
     });
 
     expect(dialog).not.toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.getByRole("group", { name: "Letter carousel" })).toHaveFocus(),
+      expect(screen.getByRole("button", { name: "Open mystery card" })).toHaveFocus(),
     );
   });
 
-  it("keeps opened cards gray and requires rotation to continue", () => {
+  it("keeps opened cards gray and requires rotation to continue", async () => {
     const content = orderedContent();
     content.objects = content.objects.slice(0, 27);
     content.display.array = content.display.array.slice(0, 27);
     render(<App data={content} random={() => 1} audioPlayer={pendingPlayer()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Open mystery card" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close card" }));
+    await dropOntoCorrectIllustration();
     expect(screen.getByRole("button", { name: "A card, complete" }))
       .toBeDisabled();
 
@@ -205,13 +265,13 @@ describe("Tap & Explore", () => {
     ).toBeEnabled();
   });
 
-  it("reopens a collected card and restarts its audio", () => {
+  it("reopens a collected card and restarts its audio", async () => {
     const audioPlayer = pendingPlayer();
     render(<App data={orderedContent()} random={() => 1} audioPlayer={audioPlayer} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Open mystery card" }));
     const firstSignal = audioPlayer.mock.calls[0][1];
-    fireEvent.click(screen.getByRole("button", { name: "Close card" }));
+    await dropOntoCorrectIllustration();
     fireEvent.click(screen.getByRole("button", { name: "Open letter collection" }));
     expect(screen.getByLabelText("Collected letters")).toBeInTheDocument();
     expect(
@@ -250,6 +310,7 @@ describe("Tap & Explore", () => {
       expect.any(AbortSignal),
     );
     expect(screen.getByRole("dialog", { name: "A card, revealed" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Collection chest")).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Collected letters" })).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "A figures" })).toBeInTheDocument();
 
@@ -329,7 +390,7 @@ describe("Tap & Explore", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("counts letters once and figures individually", () => {
+  it("counts letters once and figures individually", async () => {
     const content = orderedContent();
     content.objects.push(
       {
@@ -342,7 +403,7 @@ describe("Tap & Explore", () => {
     render(<App data={content} random={() => 1} audioPlayer={pendingPlayer()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Open mystery card" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close card" }));
+    await dropOntoCorrectIllustration();
     fireEvent.click(screen.getByRole("button", { name: "Open letter collection" }));
     const collection = screen.getByRole("dialog", { name: "Collected letters" });
 
@@ -380,14 +441,14 @@ describe("Tap & Explore", () => {
     ).toHaveLength(1);
   });
 
-  it("shows only the illustrations that a letter contains", () => {
+  it("shows only the illustrations that a letter contains", async () => {
     const content = orderedContent();
     content.objects = content.objects.slice(0, 2);
     content.display.array = content.display.array.slice(0, 2);
     render(<App data={content} random={() => 1} audioPlayer={pendingPlayer()} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Open mystery card" }));
-    fireEvent.click(screen.getByRole("button", { name: "Close card" }));
+    await dropOntoCorrectIllustration();
     fireEvent.click(screen.getByRole("button", { name: "Open letter collection" }));
     fireEvent.click(screen.getByRole("button", { name: "Open A figures" }));
 

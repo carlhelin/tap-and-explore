@@ -1,0 +1,460 @@
+.detail-card-backdrop {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(46 16 101 / 0.5);
+  backdrop-filter: blur(0.2rem);
+  animation: detail-backdrop-in 240ms ease-out;
+}
+
+.detail-layout {
+  position: relative;
+  display: grid;
+  place-items: center;
+  perspective: 55rem;
+}
+
+.detail-layout.is-matching {
+  --piece-size: clamp(5.75rem, 29.5vw, 12rem);
+  width: min(96vw, 40rem);
+  gap: clamp(3.75rem, 11vw, 5rem);
+}
+
+.detail-card,
+.detail-matched-card {
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(76vw, 18rem);
+  max-height: calc(100dvh - 7rem);
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 5px solid white;
+  border-radius: 2rem;
+  color: var(--purple-ink);
+  background: linear-gradient(160deg, #fef3c7, #fff 42%, #ddd6fe);
+  box-shadow: var(--shadow-card);
+}
+
+.detail-card {
+  animation: detail-card-open 480ms cubic-bezier(0.2, 0.88, 0.28, 1);
+  transform: translate(var(--drag-x, 0), var(--drag-y, 0));
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  touch-action: none;
+  will-change: transform;
+}
+
+.detail-layout:not(.is-matching) .detail-card::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: -20% -60%;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgb(255 255 255 / 0.55) 49%,
+    transparent 60%
+  );
+  animation: detail-card-sheen 620ms ease-out 100ms both;
+  pointer-events: none;
+}
+
+.detail-layout.is-matching .detail-card {
+  width: var(--piece-size);
+  height: var(--piece-size);
+  aspect-ratio: auto;
+  overflow: visible;
+  padding: 0.35rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: grab;
+  animation:
+    detail-puzzle-open 460ms cubic-bezier(0.2, 0.9, 0.28, 1),
+    puzzle-piece-ready 1.9s ease-in-out 540ms infinite;
+}
+
+.detail-layout.is-matching .detail-card .detail-word {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  padding: 0.2rem 0.25rem;
+  color: var(--purple-ink);
+  font-size: min(
+    calc(var(--piece-size) * 0.24),
+    calc(var(--piece-size) * 1.08 / max(var(--word-chars, 6), 4))
+  );
+  letter-spacing: 0;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: none;
+}
+
+.detail-card.is-dragging {
+  z-index: 6;
+  cursor: grabbing;
+  animation: none;
+  transition: none;
+  transform:
+    translate(var(--drag-x, 0), var(--drag-y, 0))
+    scale(1.03);
+}
+
+.detail-card.is-dragging .puzzle-shape,
+.detail-choice.is-dragging .puzzle-shape {
+  filter:
+    drop-shadow(0 12px 18px rgb(46 16 101 / 0.36))
+    drop-shadow(0 3px 0 rgb(109 40 217 / 0.22));
+}
+
+.detail-card.is-drop-ready {
+  animation: none;
+  transform: translate(var(--drag-x, 0), var(--drag-y, 0)) scale(1.03);
+}
+
+.detail-card.is-drop-ready .puzzle-shape path,
+.detail-choice.is-drop-ready .puzzle-shape path {
+  stroke: #facc15;
+  stroke-width: 3;
+}
+
+.detail-card.is-drop-ready .puzzle-shape,
+.detail-choice.is-drop-ready .puzzle-shape {
+  filter:
+    drop-shadow(0 0 12px rgb(250 204 21 / 0.7))
+    drop-shadow(0 8px 16px rgb(46 16 101 / 0.28));
+}
+
+.detail-card.is-collecting {
+  z-index: 5;
+  animation: none;
+  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.08);
+  transform: translate(var(--drag-x, 0), var(--drag-y, 0));
+}
+
+.detail-card.is-fading-out,
+.detail-choice.is-fading-out {
+  animation: puzzle-merge-away 220ms ease-out forwards;
+  pointer-events: none;
+}
+
+.detail-card.is-collecting .puzzle-shape path,
+.detail-choice.is-matched .puzzle-shape path {
+  stroke: #facc15;
+  stroke-width: 2.5;
+}
+
+.detail-card.is-collecting .puzzle-shape,
+.detail-choice.is-matched .puzzle-shape {
+  filter:
+    drop-shadow(0 0 12px rgb(250 204 21 / 0.7))
+    drop-shadow(0 8px 16px rgb(46 16 101 / 0.24));
+}
+
+.detail-illustration {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  height: 58%;
+  flex: 0 0 58%;
+  padding: 0.75rem;
+  border: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.detail-word {
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  color: var(--purple-ink);
+  background: transparent;
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  letter-spacing: 0.05em;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.puzzle-shape {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 5px 0 rgb(109 40 217 / 0.22))
+    drop-shadow(0 12px 20px rgb(46 16 101 / 0.24));
+  transition: filter 160ms ease;
+}
+
+.puzzle-shape path {
+  fill: #ffffff;
+  stroke: #d8b4fe;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  transition:
+    stroke 160ms ease,
+    stroke-width 160ms ease;
+}
+
+.puzzle-shape-top {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 126%;
+}
+
+.puzzle-shape-bottom {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.detail-choice-grid {
+  display: grid;
+  width: max-content;
+  grid-template-columns: repeat(3, var(--piece-size));
+  justify-content: center;
+  margin-inline: auto;
+  gap: clamp(0.4rem, 1.5vw, 0.75rem);
+}
+
+.detail-choice {
+  position: relative;
+  display: block;
+  width: var(--piece-size);
+  height: var(--piece-size);
+  justify-self: center;
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+  transform: translate(var(--choice-drag-x, 0), var(--choice-drag-y, 0));
+  transition:
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 220ms ease;
+  animation:
+    detail-choice-enter 380ms cubic-bezier(0.2, 0.9, 0.28, 1)
+    var(--choice-enter-delay, 80ms) backwards;
+}
+
+.detail-choice:nth-child(1) {
+  --choice-enter-delay: 80ms;
+}
+
+.detail-choice:nth-child(2) {
+  --choice-enter-delay: 140ms;
+}
+
+.detail-choice:nth-child(3) {
+  --choice-enter-delay: 200ms;
+}
+
+.detail-choice.is-dragging {
+  z-index: 6;
+  cursor: grabbing;
+  transition: none;
+  transform:
+    translate(var(--choice-drag-x, 0), var(--choice-drag-y, 0))
+    scale(1.03);
+}
+
+.detail-choice.is-matched {
+  z-index: 5;
+  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.08);
+  transform: translate(var(--choice-drag-x, 0), var(--choice-drag-y, 0));
+}
+
+.detail-choice-art {
+  position: absolute;
+  z-index: 2;
+  inset: 27% 6% 6%;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  pointer-events: none;
+}
+
+.detail-choice.is-drop-ready {
+  transform: translateY(-0.25rem) scale(1.03);
+}
+
+.detail-choice.is-dimmed {
+  animation: puzzle-choice-leave 320ms ease forwards;
+  pointer-events: none;
+}
+
+.detail-choice.is-wrong {
+  animation: choice-wrong 400ms ease;
+}
+
+.detail-choice.is-wrong .puzzle-shape path {
+  stroke: #f87171;
+  stroke-width: 3;
+}
+
+.detail-matched-card {
+  z-index: 8;
+  pointer-events: auto;
+}
+
+.detail-matched-card.is-morphing {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  animation: puzzle-become-card 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.detail-illustration:focus-visible,
+.detail-word:focus-visible,
+.detail-choice:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@keyframes detail-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes detail-card-open {
+  0% {
+    opacity: 0;
+    transform: rotateY(-82deg) rotateX(6deg) scale(0.72);
+  }
+  60% {
+    opacity: 1;
+    transform: rotateY(7deg) rotateX(-1deg) scale(1.03);
+  }
+  82% {
+    transform: rotateY(-2deg) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes detail-card-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-80%);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(95%);
+  }
+}
+
+@keyframes detail-puzzle-open {
+  0% {
+    opacity: 0;
+    transform: translateY(1.25rem) rotateY(-68deg) scale(0.74);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(-0.2rem) rotateY(6deg) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes detail-choice-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.8);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-0.18rem) scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes puzzle-piece-ready {
+  0%, 100% {
+    transform: translate(var(--drag-x, 0), var(--drag-y, 0));
+  }
+  50% {
+    transform: translate(var(--drag-x, 0), calc(var(--drag-y, 0) + 0.35rem));
+  }
+}
+
+@keyframes choice-wrong {
+  20%, 60% {
+    transform: translateX(-0.45rem);
+  }
+  40%, 80% {
+    transform: translateX(0.45rem);
+  }
+}
+
+@keyframes puzzle-merge-away {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes puzzle-choice-leave {
+  to {
+    opacity: 0;
+    transform: translateY(1.25rem) scale(0.86);
+  }
+}
+
+@keyframes puzzle-become-card {
+  0% {
+    opacity: 0.85;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    box-shadow:
+      0 0 12px rgb(250 204 21 / 0.65),
+      0 8px 18px rgb(46 16 101 / 0.24);
+    transform:
+      translate(
+        calc(-50% + var(--morph-from-x, 0px)),
+        calc(-50% + var(--morph-from-y, 0px))
+      )
+      scale(0.62, 0.84);
+  }
+  28% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 1;
+    border-radius: 2rem;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    border-radius: 2rem;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
