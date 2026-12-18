@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { playCardFlipSound } from "../audio";
+import timberCardBack from "../media/images/timber-card-back.svg";
+import timberCardUsed from "../media/images/timber-card-used.svg";
 import type { DrawPool } from "../drawPool";
 import {
   advanceDrawPool,
@@ -220,7 +222,7 @@ export function SpinCard({
 
   return (
     <section
-      className="spin-stage relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-[2rem] border-2 border-white/70 bg-gradient-to-br from-sky-100/90 via-white/80 to-violet-200/80 p-4 text-center shadow-2xl shadow-violet-950/15"
+      className="spin-stage relative flex-1 text-center"
       style={{
         "--spin-duration": `${CAROUSEL_MOTION.spin}ms`,
         "--leave-duration": `${CAROUSEL_MOTION.leave}ms`,
@@ -305,11 +307,22 @@ export function SpinCard({
               >
                 <span className="flip-card-inner">
                   <span className="flip-card-face card-back">
-                    <span className="card-star">✦</span>
-                    <span className="text-4xl font-black">?</span>
+                    <img
+                      src={timberCardBack}
+                      alt=""
+                      aria-hidden="true"
+                      className="card-back-art"
+                      draggable={false}
+                    />
                   </span>
                   <span className="flip-card-face card-used" aria-hidden="true">
-                    <span className="card-used-check">✓</span>
+                    <img
+                      src={timberCardUsed}
+                      alt=""
+                      aria-hidden="true"
+                      className="card-back-art"
+                      draggable={false}
+                    />
                     <span className="card-used-letter">
                       {playable.character}
                     </span>
@@ -321,18 +334,20 @@ export function SpinCard({
         </div>
       </div>
 
-      <span className="swipe-hint" aria-hidden="true">↔</span>
+      <div className="carousel-footer">
+        <span className="swipe-hint" aria-hidden="true">↔</span>
 
-      <CarouselControls
-        canSpin={canSpin}
-        canShowFreshCards={canShowFreshCards}
-        onSpin={spin}
-        onShowFreshCards={showFreshCards}
-      />
+        <CarouselControls
+          canSpin={canSpin}
+          canShowFreshCards={canShowFreshCards}
+          onSpin={spin}
+          onShowFreshCards={showFreshCards}
+        />
 
-      <span className="sound-pulse mt-3 h-5 text-xl text-violet-700" aria-live="polite">
-        {isPlaying ? "♪  ♫  ♪" : ""}
-      </span>
+        <span className="sound-pulse mt-3 h-5 text-xl text-amber-200" aria-live="polite">
+          {isPlaying ? "♪  ♫  ♪" : ""}
+        </span>
+      </div>
 
       {isOpen && item && (
         <DetailCard

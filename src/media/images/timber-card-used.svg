@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="250" viewBox="0 0 180 250" preserveAspectRatio="none">
+  <title>Collected timber card</title>
+  <defs>
+    <linearGradient id="wood-used" x2=".84" y2="1">
+      <stop stop-color="#8b5530"/>
+      <stop offset=".48" stop-color="#65391f"/>
+      <stop offset="1" stop-color="#412312"/>
+    </linearGradient>
+    <linearGradient id="brass-used" x2=".75" y2="1">
+      <stop stop-color="#efd4a1"/>
+      <stop offset=".46" stop-color="#c48b52"/>
+      <stop offset="1" stop-color="#844e27"/>
+    </linearGradient>
+    <pattern id="grain-used" width="67" height="74" patternUnits="userSpaceOnUse">
+      <path d="M5-15Q28 7 18 30T22 92M1-9Q18 9 11 32T14 86M26-9Q40 10 30 38T32 87M42-12Q56 17 43 35T46 88M54-9Q66 16 57 39T60 84" fill="none" stroke="#281208" stroke-opacity=".46"/>
+      <path d="M8-12Q20 6 15 30T18 85M34-8Q48 13 35 42T38 84M50-4Q60 18 50 43T53 84" fill="none" stroke="#d49862" stroke-opacity=".22"/>
+    </pattern>
+    <clipPath id="face-used"><rect x="1" y="1" width="178" height="248" rx="11"/></clipPath>
+  </defs>
+  <g clip-path="url(#face-used)">
+    <rect width="180" height="250" fill="url(#wood-used)"/>
+    <rect width="180" height="250" fill="url(#grain-used)"/>
+    <path d="M47 0v250M131 0v250" stroke="#361b0e" stroke-opacity=".68" stroke-width="2"/>
+    <path d="M49 0v250M133 0v250" stroke="#c98c58" stroke-opacity=".32"/>
+    <rect x="3" y="3" width="174" height="244" rx="10" fill="none" stroke="#32190c" stroke-width="5"/>
+    <rect x="7" y="7" width="166" height="236" rx="8" fill="none" stroke="url(#brass-used)" stroke-width="1.6"/>
+    <rect x="12" y="12" width="156" height="226" rx="6" fill="none" stroke="#e2aa73" stroke-opacity=".32"/>
+    <path d="M0 25V0h25L20 12 12 20zM155 0h25v25l-12-5-8-8zM0 225l12 5 8 8 5 12H0zM180 225v25h-25l5-12 8-8z" fill="#63381f" stroke="url(#brass-used)" stroke-width="1.5"/>
+    <g fill="#351a0d" stroke="#d39a62" stroke-width="1.2">
+      <circle cx="8" cy="8" r="3"/><circle cx="172" cy="8" r="3"/>
+      <circle cx="8" cy="242" r="3"/><circle cx="172" cy="242" r="3"/>
+    </g>
+    <path d="M90 42l5 6-5 6-5-6zM90 196l5 6-5 6-5-6z" fill="url(#brass-used)"/>
+  </g>
+</svg>

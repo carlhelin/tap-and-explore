@@ -12,19 +12,48 @@
 }
 
 body {
+  position: relative;
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  color: #0f172a;
-  background:
-    radial-gradient(circle at 15% 10%, rgb(216 180 254 / 0.9), transparent 25rem),
-    radial-gradient(circle at 85% 20%, rgb(125 211 252 / 0.75), transparent 28rem),
-    radial-gradient(circle at 70% 95%, rgb(253 186 116 / 0.55), transparent 30rem),
-    #faf5ff;
+  color: #fdf4e3;
+  background-color: #241309;
   font-family:
     "Avenir Next", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
     sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Softened depth-of-field timber backdrop */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -2;
+  inset: -8px;
+  background: #241309 var(--timber-bg) center / cover no-repeat;
+  filter: blur(1.2px) brightness(0.95) saturate(0.96);
+  transform: scale(1.015);
+  pointer-events: none;
+}
+
+/* Warm center lantern glow & subtle tabletop vignette */
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 62% 52% at 50% 48%,
+      rgb(255 196 115 / 0.12),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 88% 84% at 50% 48%,
+      transparent 55%,
+      rgb(12 6 2 / 0.28) 100%
+    );
+  pointer-events: none;
 }
 
 button {

@@ -6,6 +6,8 @@ import {
 } from "react";
 import { assetPath } from "../assetPath";
 import { trapDialogFocus } from "../dialog";
+import rustPlateFigures from "../media/images/rust-plate-figures.svg";
+import rustPlateLetters from "../media/images/rust-plate-letters.svg";
 import type { TapItem } from "../types";
 
 type CollectionKind = "letters" | "figures";
@@ -151,6 +153,13 @@ export function CollectionDock({
           onClick={() => toggleKind("letters")}
           className="collection-button collection-letters"
         >
+          <img
+            src={rustPlateLetters}
+            alt=""
+            aria-hidden="true"
+            className="collection-plaque-art"
+            draggable={false}
+          />
           <span className="collection-button-icon" aria-hidden="true">
             ABC
           </span>
@@ -178,6 +187,13 @@ export function CollectionDock({
           onClick={() => toggleKind("figures")}
           className="collection-button collection-figures"
         >
+          <img
+            src={rustPlateFigures}
+            alt=""
+            aria-hidden="true"
+            className="collection-plaque-art"
+            draggable={false}
+          />
           <span className="collection-button-icon" aria-hidden="true">
             <svg viewBox="0 0 48 48">
               <circle cx="15" cy="15" r="9" fill="currentColor" />

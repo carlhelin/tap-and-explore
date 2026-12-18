@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="250" viewBox="0 0 180 250" preserveAspectRatio="none">
+  <title>Timber mystery card</title>
+  <defs>
+    <linearGradient id="wood" x2=".84" y2="1">
+      <stop stop-color="#e5b479"/>
+      <stop offset=".48" stop-color="#c68748"/>
+      <stop offset="1" stop-color="#9a5c2a"/>
+    </linearGradient>
+    <linearGradient id="brass" x2=".75" y2="1">
+      <stop stop-color="#fff0c9"/>
+      <stop offset=".46" stop-color="#e2aa68"/>
+      <stop offset="1" stop-color="#a66534"/>
+    </linearGradient>
+    <pattern id="grain" width="67" height="74" patternUnits="userSpaceOnUse">
+      <path d="M5-15Q28 7 18 30T22 92M1-9Q18 9 11 32T14 86M26-9Q40 10 30 38T32 87M42-12Q56 17 43 35T46 88M54-9Q66 16 57 39T60 84" fill="none" stroke="#7d451c" stroke-opacity=".34"/>
+      <path d="M8-12Q20 6 15 30T18 85M34-8Q48 13 35 42T38 84M50-4Q60 18 50 43T53 84" fill="none" stroke="#ffe5bd" stroke-opacity=".38"/>
+    </pattern>
+    <clipPath id="face"><rect x="1" y="1" width="178" height="248" rx="11"/></clipPath>
+  </defs>
+  <g clip-path="url(#face)">
+    <rect width="180" height="250" fill="url(#wood)"/>
+    <rect width="180" height="250" fill="url(#grain)"/>
+    <path d="M47 0v250M131 0v250" stroke="#753f1a" stroke-opacity=".55" stroke-width="2"/>
+    <path d="M49 0v250M133 0v250" stroke="#ffe4ba" stroke-opacity=".45"/>
+    <rect x="3" y="3" width="174" height="244" rx="10" fill="none" stroke="#6b3818" stroke-width="5"/>
+    <rect x="7" y="7" width="166" height="236" rx="8" fill="none" stroke="url(#brass)" stroke-width="1.6"/>
+    <rect x="12" y="12" width="156" height="226" rx="6" fill="none" stroke="#ffe5be" stroke-opacity=".45"/>
+    <path d="M0 25V0h25L20 12 12 20zM155 0h25v25l-12-5-8-8zM0 225l12 5 8 8 5 12H0zM180 225v25h-25l5-12 8-8z" fill="#8f5330" stroke="url(#brass)" stroke-width="1.5"/>
+    <g fill="#4f2915" stroke="#f0be82" stroke-width="1.2">
+      <circle cx="8" cy="8" r="3"/><circle cx="172" cy="8" r="3"/>
+      <circle cx="8" cy="242" r="3"/><circle cx="172" cy="242" r="3"/>
+    </g>
+    <path d="M90 42l5 6-5 6-5-6zM90 196l5 6-5 6-5-6z" fill="url(#brass)"/>
+    <!-- Brass jigsaw emblem mounted directly on the timber -->
+    <g transform="translate(52 87) scale(1.18)">
+      <path d="M18 14h9c0-4.2 3-7 5-7s5 2.8 5 7h9a4 4 0 0 1 4 4v9c4.2 0 7 3 7 5s-2.8 5-7 5v9a4 4 0 0 1-4 4h-9c0-4.2-2.6-6.8-5-6.8s-5 2.6-5 6.8h-9a4 4 0 0 1-4-4v-9c4.2 0 6.8-2.6 6.8-5s-2.6-5-6.8-5v-9a4 4 0 0 1 4-4Z" fill="#3a1c0a" fill-opacity=".75" transform="translate(0 3)"/>
+      <path d="M18 14h9c0-4.2 3-7 5-7s5 2.8 5 7h9a4 4 0 0 1 4 4v9c4.2 0 7 3 7 5s-2.8 5-7 5v9a4 4 0 0 1-4 4h-9c0-4.2-2.6-6.8-5-6.8s-5 2.6-5 6.8h-9a4 4 0 0 1-4-4v-9c4.2 0 6.8-2.6 6.8-5s-2.6-5-6.8-5v-9a4 4 0 0 1 4-4Z" fill="url(#brass)" stroke="#6e3a16" stroke-width="1.2"/>
+    </g>
+  </g>
+</svg>
