@@ -1,0 +1,406 @@
+.card-scene {
+  width: clamp(6.5rem, 30vw, 8.25rem);
+  aspect-ratio: 3 / 4;
+  perspective: 48rem;
+  z-index: 2;
+  touch-action: pan-y;
+  cursor: grab;
+  transform: translateY(0.5rem);
+  margin-bottom: clamp(3.75rem, 10vw, 5rem);
+}
+
+.spin-stage {
+  min-height: calc(100dvh - 8rem);
+  padding-inline: 0;
+  overflow: clip;
+}
+
+.card-ring {
+  --carousel-radius: clamp(12rem, 46vw, 14.5rem);
+  --ring-rotation: 0deg;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform:
+    translateZ(calc(var(--carousel-radius) * -1))
+    rotateX(-7deg)
+    rotateY(var(--ring-rotation));
+  transform-style: preserve-3d;
+}
+
+.card-ring.is-settled {
+  transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.card-ring.is-settled.is-spinning {
+  transition: transform var(--spin-duration) cubic-bezier(0.12, 0.68, 0.2, 1);
+}
+
+.ring-slot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0.18;
+  transform-style: preserve-3d;
+  transform: rotateY(var(--slot-angle)) translateZ(var(--carousel-radius));
+  transition: opacity 220ms ease;
+}
+
+.ring-slot:disabled {
+  cursor: default;
+}
+
+.ring-slot:not(.ring-slot-front) {
+  pointer-events: none;
+}
+
+.ring-slot-front {
+  opacity: 1;
+  filter: none;
+  z-index: 3;
+  transform:
+    rotateY(var(--slot-angle))
+    translateZ(calc(var(--carousel-radius) + 1.75rem))
+    scale(1.18);
+}
+
+.ring-slot-front.is-open {
+  z-index: 30;
+}
+
+.ring-slot-neighbor {
+  opacity: 0.78;
+  z-index: 2;
+}
+
+.ring-slot-rear {
+  opacity: 0.48;
+  z-index: 1;
+}
+
+.ring-slot-backside {
+  opacity: 0.24;
+  z-index: 0;
+}
+
+.flip-card-inner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition:
+    transform 720ms cubic-bezier(0.22, 0.85, 0.26, 1),
+    opacity 220ms ease;
+}
+
+.ring-slot.is-open .flip-card-inner {
+  animation: card-open-flip 420ms cubic-bezier(0.22, 0.8, 0.26, 1) forwards;
+}
+
+.ring-slot.is-exhausted .flip-card-inner {
+  transform: rotateY(180deg);
+}
+
+.ring-slot.is-exhausted.is-just-flipped .flip-card-inner {
+  animation: card-flip-used 740ms cubic-bezier(0.22, 0.85, 0.28, 1) forwards;
+}
+
+.ring-slot.is-resetting .flip-card-inner {
+  animation: card-reset var(--reset-duration) cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.card-ring.is-replacing-leaving .flip-card-inner {
+  animation: cards-leave var(--leave-duration) cubic-bezier(0.45, 0, 0.9, 0.45) forwards;
+  animation-delay: calc(var(--slot-index) * 18ms);
+}
+
+.card-ring.is-replacing-entering .flip-card-inner {
+  animation: cards-enter var(--enter-duration) cubic-bezier(0.16, 0.9, 0.25, 1) both;
+  animation-delay: calc(var(--slot-index) * 18ms);
+}
+
+.flip-card-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  border-radius: 0.9rem;
+  backface-visibility: hidden;
+  box-shadow:
+    0 5px 0 rgb(109 40 217 / 0.3),
+    0 12px 20px rgb(76 29 149 / 0.16);
+}
+
+.flip-card-face::after {
+  content: "";
+  position: absolute;
+  inset: -25% -60%;
+  background: linear-gradient(
+    112deg,
+    transparent 36%,
+    rgb(255 255 255 / 0.55) 48%,
+    rgb(255 255 255 / 0.15) 54%,
+    transparent 64%
+  );
+  transform: translateX(-85%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ring-slot.is-open .card-back::after {
+  animation: card-sheen-sweep 380ms ease-out forwards;
+}
+
+.ring-slot.is-just-flipped .card-used::after {
+  animation: card-sheen-sweep 680ms ease-out 180ms forwards;
+}
+
+.card-back {
+  gap: 1rem;
+  color: white;
+  background:
+    radial-gradient(circle at 30% 25%, rgb(255 255 255 / 0.3), transparent 5rem),
+    repeating-linear-gradient(45deg, transparent 0 1.25rem, rgb(255 255 255 / 0.08) 1.25rem 2.5rem),
+    #7c3aed;
+}
+
+.card-used {
+  gap: 0.35rem;
+  color: #475569;
+  transform: rotateY(180deg);
+  border-color: rgb(255 255 255 / 0.85);
+  background:
+    radial-gradient(circle at 30% 20%, rgb(255 255 255 / 0.55), transparent 5rem),
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 1rem,
+      rgb(148 163 184 / 0.12) 1rem 2rem
+    ),
+    linear-gradient(155deg, #e2e8f0, #cbd5e1);
+  box-shadow:
+    0 4px 0 rgb(100 116 139 / 0.32),
+    0 10px 18px rgb(51 65 85 / 0.16);
+}
+
+.card-used-check {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(145deg, #34d399, #10b981);
+  font-size: 1rem;
+  font-weight: 900;
+  box-shadow: 0 2px 6px rgb(16 185 129 / 0.35);
+}
+
+.card-used-letter {
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #475569;
+}
+
+.ring-slot.is-just-flipped .card-used {
+  animation: card-flip-shadow 740ms ease-out;
+}
+
+.card-star {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+  color: #fde047;
+  font-size: 2rem;
+}
+
+.swipe-hint {
+  margin: -0.25rem 0 0.75rem;
+  color: #6d28d9;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.sound-pulse:not(:empty) {
+  animation: sound-bounce 700ms ease-in-out infinite alternate;
+}
+
+.carousel-controls {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  width: min(14rem, calc(100vw - 3rem));
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.carousel-control {
+  display: grid;
+  min-height: 5rem;
+  padding: 0.8rem;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 1.25rem;
+  color: white;
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgb(76 29 149 / 0.35);
+}
+
+.carousel-control svg {
+  width: 2.75rem;
+  height: 2.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+
+.carousel-control:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgb(76 29 149 / 0.35);
+}
+
+.carousel-control:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.carousel-control:disabled {
+  color: #64748b;
+  background: #cbd5e1;
+  cursor: default;
+  box-shadow: 0 4px 0 #94a3b8;
+}
+
+.carousel-spin {
+  background: var(--gradient-purple);
+}
+
+.carousel-fresh {
+  color: var(--orange-ink);
+  background: var(--gradient-orange);
+}
+
+@keyframes sound-bounce {
+  to {
+    transform: translateY(-0.2rem);
+  }
+}
+
+@keyframes card-open-flip {
+  0% {
+    opacity: 1;
+    transform: translateZ(0) rotateY(0deg) rotateX(0deg) scale(1);
+  }
+  45% {
+    opacity: 1;
+    transform: translateZ(2.75rem) rotateY(82deg) rotateX(6deg) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateZ(3.5rem) rotateY(155deg) rotateX(2deg) scale(1.16);
+  }
+}
+
+@keyframes card-flip-used {
+  0% {
+    transform: translateZ(0) rotateY(0deg) rotateX(0deg) scale(1);
+  }
+  38% {
+    transform: translateZ(2.5rem) rotateY(96deg) rotateX(7deg) scale(1.09);
+  }
+  74% {
+    transform: translateZ(0.4rem) rotateY(190deg) rotateX(-2deg) scale(1.02);
+  }
+  88% {
+    transform: translateZ(0) rotateY(177deg) rotateX(1deg) scale(0.99);
+  }
+  100% {
+    transform: translateZ(0) rotateY(180deg) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes card-flip-shadow {
+  0%, 100% {
+    box-shadow:
+      0 4px 0 rgb(100 116 139 / 0.32),
+      0 10px 18px rgb(51 65 85 / 0.16);
+  }
+  42% {
+    box-shadow:
+      0 14px 28px rgb(46 16 101 / 0.3),
+      0 4px 10px rgb(51 65 85 / 0.2);
+  }
+}
+
+@keyframes card-sheen-sweep {
+  0% {
+    opacity: 0;
+    transform: translateX(-85%);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(95%);
+  }
+}
+
+@keyframes card-reset {
+  0% {
+    transform: translateZ(0) rotateY(180deg) rotateX(0deg) scale(0.92);
+  }
+  45% {
+    transform: translateZ(2rem) rotateY(84deg) rotateX(6deg) scale(1.08);
+  }
+  80% {
+    transform: translateZ(0.2rem) rotateY(-8deg) rotateX(-1deg) scale(1.02);
+  }
+  100% {
+    transform: translateZ(0) rotateY(0deg) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes cards-leave {
+  0% {
+    opacity: 1;
+    transform: translateX(0) rotateZ(0);
+  }
+  20% {
+    transform: translateX(1rem) rotateZ(4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-70vw) translateY(2rem) rotateZ(-18deg);
+  }
+}
+
+@keyframes cards-enter {
+  0% {
+    opacity: 0;
+    transform: translateX(70vw) translateY(-2rem) rotateZ(18deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(-0.5rem) rotateZ(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) rotateZ(0);
+  }
+}

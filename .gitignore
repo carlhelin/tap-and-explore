@@ -24,6 +24,7 @@ dist-ssr
 coverage
 playwright-report
 test-results
+design-propositions/
 
 # Tool caches
 .vite

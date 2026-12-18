@@ -1,4 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { assetPath } from "../assetPath";
 import { trapDialogFocus } from "../dialog";
 import type { TapItem } from "../types";
@@ -8,6 +13,7 @@ type CollectionKind = "letters" | "figures";
 interface CollectionDockProps {
   items: TapItem[];
   collected: Set<string>;
+  recentCollection?: TapItem;
   onOpen: (item: TapItem) => void;
   onPlayLetter: (item: TapItem) => void;
 }
@@ -47,6 +53,7 @@ function FigureCard({
 export function CollectionDock({
   items,
   collected,
+  recentCollection,
   onOpen,
   onPlayLetter,
 }: CollectionDockProps) {
@@ -94,6 +101,14 @@ export function CollectionDock({
   const selectedItems = selectedCharacter
     ? (itemsByCharacter.get(selectedCharacter) ?? [])
     : [];
+  const newLetter =
+    recentCollection !== undefined &&
+    collected.has(recentCollection.object_id) &&
+    items.filter(
+      (item) =>
+        collected.has(item.object_id) &&
+        item.character === recentCollection.character,
+    ).length === 1;
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -144,6 +159,15 @@ export function CollectionDock({
               Letters
             </span>
             <span className="collection-count">{letterProgress}</span>
+            {newLetter && (
+              <span
+                key={`letter-${recentCollection.object_id}`}
+                className="collection-plus-one"
+                aria-hidden="true"
+              >
+                +1
+              </span>
+            )}
           </span>
         </button>
         <button
@@ -173,6 +197,15 @@ export function CollectionDock({
               Figures
             </span>
             <span className="collection-count">{figureProgress}</span>
+            {recentCollection && (
+              <span
+                key={`figure-${recentCollection.object_id}`}
+                className="collection-plus-one"
+                aria-hidden="true"
+              >
+                +1
+              </span>
+            )}
           </span>
         </button>
       </div>

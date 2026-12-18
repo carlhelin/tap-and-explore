@@ -1,11 +1,13 @@
 import type { CSSProperties } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { playCardFlipSound } from "../audio";
 import type { DrawPool } from "../drawPool";
 import {
   advanceDrawPool,
   createDrawPool,
   refillDrawPool,
 } from "../drawPool";
+import { shuffle } from "../random";
 import type { TapItem } from "../types";
 import { CarouselControls } from "./CarouselControls";
 import { DetailCard } from "./DetailCard";
@@ -20,7 +22,9 @@ interface SpinCardProps {
   phase: "idle" | "open";
   collectionComplete: boolean;
   isPlaying: boolean;
+  canCollect: boolean;
   onFlip: (item: TapItem) => void;
+  onCollect: (item: TapItem) => void;
   onPlayWord: (item: TapItem) => void;
   onPlayIllustration: (item: TapItem) => void;
   onClose: () => void;
@@ -32,6 +36,7 @@ function ringSlotClassName(
   offset: number,
   isExhausted: boolean,
   isResetting: boolean,
+  isJustFlipped: boolean,
 ): string {
   return [
     "ring-slot",
@@ -42,6 +47,7 @@ function ringSlotClassName(
     isFront && isOpen && "is-open",
     isExhausted && "is-exhausted",
     isResetting && "is-resetting",
+    isJustFlipped && "is-just-flipped",
   ]
     .filter(Boolean)
     .join(" ");
@@ -54,7 +60,9 @@ export function SpinCard({
   phase,
   collectionComplete,
   isPlaying,
+  canCollect,
   onFlip,
+  onCollect,
   onPlayWord,
   onPlayIllustration,
   onClose,
@@ -66,6 +74,7 @@ export function SpinCard({
   const [dragRotation, setDragRotation] = useState<number>();
   const [isSpinning, setIsSpinning] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [justFlippedSlot, setJustFlippedSlot] = useState<number>();
   const [replacementPhase, setReplacementPhase] = useState<
     "leaving" | "entering"
   >();
@@ -74,6 +83,7 @@ export function SpinCard({
   const pointerCaptured = useRef(false);
   const openedFromRing = useRef(false);
   const pendingReset = useRef<DrawPool | null>(null);
+  const pendingFlipSlot = useRef<number | null>(null);
   const frontCardRef = useRef<HTMLButtonElement>(null);
   const carouselRef = useRef<HTMLDivElement>(null);
   const getFallbackFocus = useCallback(
@@ -93,6 +103,15 @@ export function SpinCard({
     dragRotation === undefined ? ringIndex : Math.round(-dragRotation / theta);
   const selectedIndex = ((displayIndex % slotCount) + slotCount) % slotCount;
   const isOpen = phase === "open";
+  const choices = useMemo(() => {
+    if (!item) return [];
+    const distractors = shuffle(
+      items.filter((candidate) => candidate.object_id !== item.object_id),
+      random,
+    ).slice(0, 2);
+    while (distractors.length < 2) distractors.push(item);
+    return shuffle([item, ...distractors], random);
+  }, [item, items, random]);
   useEffect(() => {
     if (!isResetting || isOpen) return;
     const timeout = window.setTimeout(
@@ -102,7 +121,15 @@ export function SpinCard({
     return () => window.clearTimeout(timeout);
   }, [isOpen, isResetting]);
   useEffect(() => {
-    if (phase === "idle") openedFromRing.current = false;
+    if (phase !== "idle") return;
+    openedFromRing.current = false;
+    if (pendingFlipSlot.current === null || pendingReset.current) return;
+    const flipped = pendingFlipSlot.current;
+    pendingFlipSlot.current = null;
+    setJustFlippedSlot(flipped);
+    playCardFlipSound();
+    const timer = window.setTimeout(() => setJustFlippedSlot(undefined), 760);
+    return () => window.clearTimeout(timer);
   }, [phase]);
   useEffect(() => {
     if (!replacementPhase) return;
@@ -245,18 +272,7 @@ export function SpinCard({
                 onClick={() => {
                   if (dragged.current) return;
                   openedFromRing.current = true;
-                  const result = refillDrawPool(drawPool, index);
-                  if (result.completedCycle) {
-                    pendingReset.current = result.pool;
-                    setDrawPool({
-                      ...drawPool,
-                      exhaustedSlots: drawPool.slots.map(
-                        (_, slotIndex) => slotIndex,
-                      ),
-                    });
-                  } else {
-                    setDrawPool(result.pool);
-                  }
+                  playCardFlipSound();
                   onFlip(playable);
                 }}
                 className={ringSlotClassName(
@@ -265,6 +281,7 @@ export function SpinCard({
                   cardOffset,
                   isExhausted,
                   isResetting && !isOpen,
+                  justFlippedSlot === index && !isOpen,
                 )}
                 style={{
                   "--slot-angle": `${index * theta}deg`,
@@ -289,8 +306,12 @@ export function SpinCard({
                 <span className="flip-card-inner">
                   <span className="flip-card-face card-back">
                     <span className="card-star">✦</span>
-                    <span className="text-4xl font-black">
-                      {isExhausted ? "✓" : "?"}
+                    <span className="text-4xl font-black">?</span>
+                  </span>
+                  <span className="flip-card-face card-used" aria-hidden="true">
+                    <span className="card-used-check">✓</span>
+                    <span className="card-used-letter">
+                      {playable.character}
                     </span>
                   </span>
                 </span>
@@ -316,7 +337,28 @@ export function SpinCard({
       {isOpen && item && (
         <DetailCard
           item={item}
+          choices={choices}
+          canCollect={canCollect}
           onClose={onClose}
+          onCollect={() => {
+            onCollect(item);
+            const slotIndex = drawPool.slots.findIndex(
+              (playable) => playable.object_id === item.object_id,
+            );
+            if (slotIndex < 0) return;
+            const result = refillDrawPool(drawPool, slotIndex);
+            if (result.completedCycle) {
+              pendingFlipSlot.current = null;
+              pendingReset.current = result.pool;
+              setDrawPool({
+                ...drawPool,
+                exhaustedSlots: drawPool.slots.map((_, index) => index),
+              });
+            } else {
+              pendingFlipSlot.current = slotIndex;
+              setDrawPool(result.pool);
+            }
+          }}
           onPlayWord={onPlayWord}
           onPlayIllustration={onPlayIllustration}
           getFallbackFocus={getFallbackFocus}

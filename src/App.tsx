@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { playAudioSequence } from "./audio";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { playAudioSequence, playCollectionChime } from "./audio";
 import { CollectionDock } from "./components/CollectionDock";
 import { SpinCard } from "./components/SpinCard";
 import englishContent from "./data/english.json";
@@ -68,9 +68,21 @@ function TapAndExplore({
   random,
   audioPlayer,
 }: TapAndExploreProps) {
+  const [recentCollection, setRecentCollection] = useState<TapItem>();
+  const feedbackTimer = useRef<number | undefined>(undefined);
+  const pendingFeedback = useRef<TapItem | undefined>(undefined);
   const game = useTapAndExplore({
     audioPlayer,
   });
+
+  const clearFeedbackTimer = () => {
+    if (feedbackTimer.current !== undefined) {
+      window.clearTimeout(feedbackTimer.current);
+      feedbackTimer.current = undefined;
+    }
+  };
+
+  useEffect(() => clearFeedbackTimer, []);
 
   return (
     <main
@@ -80,6 +92,7 @@ function TapAndExplore({
       <CollectionDock
         items={objects}
         collected={game.collected}
+        recentCollection={recentCollection}
         onOpen={game.reopen}
         onPlayLetter={game.playLetter}
       />
@@ -91,10 +104,31 @@ function TapAndExplore({
         phase={game.phase}
         collectionComplete={game.collected.size === objects.length}
         isPlaying={game.isPlaying}
+        canCollect={game.canCollectSelected}
         onFlip={game.flip}
+        onCollect={(item) => {
+          if (!game.canCollectSelected || game.collected.has(item.object_id)) return;
+          setRecentCollection(undefined);
+          game.collect(item);
+          playCollectionChime();
+          pendingFeedback.current = item;
+        }}
         onPlayWord={game.playWord}
         onPlayIllustration={game.playIllustration}
-        onClose={game.close}
+        onClose={() => {
+          game.close();
+          const pendingItem = pendingFeedback.current;
+          pendingFeedback.current = undefined;
+          if (!pendingItem) return;
+          clearFeedbackTimer();
+          feedbackTimer.current = window.setTimeout(() => {
+            setRecentCollection(pendingItem);
+            feedbackTimer.current = window.setTimeout(
+              () => setRecentCollection(undefined),
+              1100,
+            );
+          }, 150);
+        }}
       />
     </main>
   );
